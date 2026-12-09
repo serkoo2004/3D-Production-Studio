@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Üretim Stüdyosu — Pro AI Engine</title>
+  <link rel="stylesheet" href="/static/app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+              <path d="M2 17l10 5 10-5"/>
+              <path d="M2 12l10 5 10-5"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">3D Studio Pro</div>
+            <div class="brand-sub">Yerel AI Üretim</div>
+          </div>
+        </div>
+        <button class="btn-new" id="btnNewProject" title="Yeni 3D Proje">
+          <span>+</span> Yeni
+        </button>
+      </div>
+
+      <div class="gpu-pill" id="gpuPill">
+        <span class="dot dot-amber"></span>
+        <span id="gpuText">Donanım kontrol ediliyor...</span>
+      </div>
+
+      <div class="sidebar-section-label">3D REKONSTRÜKSİYON MOTORU</div>
+      <div class="engine-list" id="engineList"></div>
+
+      <div class="sidebar-section-label">GEÇMİŞ PROJELER</div>
+      <div class="history-list" id="historyList">
+        <div class="history-empty">Henüz proje üretilmedi.</div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="btn-settings" id="btnOpenSettings">
+          <span>⚙️</span>
+          <span>Modeller & API Ayarları</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Center Workspace (Chat / Prompt + Feed + Composer) -->
+    <main class="workspace" id="workspace">
+      <header class="workspace-topbar">
+        <div class="topbar-left">
+          <button class="icon-btn" id="btnToggleSidebar" title="Kenar Çubuğu">☰</button>
+          <span class="active-engine-badge" id="activeEngineBadge">Akıllı Çok Renkli 3D (AI)</span>
+        </div>
+        <div class="topbar-right">
+          <button class="pill-btn" id="btnToggleViewer">3D Önizleme Paneli</button>
+        </div>
+      </header>
+
+      <div class="feed" id="feed">
+        <div class="welcome-state" id="welcomeState">
+          <div class="welcome-orb"></div>
+          <h1>Fotoğraftan veya Fikirden Kusursuz 3D Baskı</h1>
+          <p>
+            Tek bir fotoğrafı sürükleyin, <strong>Ctrl+V</strong> ile yapıştırın veya daha yüksek doğruluk için
+            <strong>Çoklu Açı (Ön / Sol / Arka / Sağ)</strong> yükleyin. Arka plan ve filigranlar otomatik temizlenir,
+            doğrudan <strong>Bambu Studio (.3MF)</strong> uyumlu model üretilir.
+          </p>
+          <div class="feature-chips">
+            <div class="chip">🎯 Otomatik Kenarlık &amp; Filigran Temizleme</div>
+            <div class="chip">🧠 TripoSG 1.5B SDF &amp; Hunyuan3D 2.0 Pro (1.1B)</div>
+            <div class="chip">📐 4 Açı Çoklu Bakış Desteği</div>
+            <div class="chip">🧩 3D Kalıp (.STL/.3MF) + Özel Tasarım (Kılıf / Plaka)</div>
+            <div class="chip">📦 Doğrudan .3MF / .STL / .OBJ</div>
+          </div>
+        </div>
+        <div class="messages" id="messages"></div>
+      </div>
+
+      <!-- Bottom Composer -->
+      <div class="composer-wrap">
+        <div class="composer" id="composer">
+          <!-- Multi-view / Image Attachment Strip -->
+          <div class="attachments-bar" id="attachmentsBar">
+            <div class="angle-slots" id="angleSlots">
+              <label class="angle-slot" data-angle="front">
+                <input type="file" accept="image/*" hidden id="fileFront" />
+                <div class="slot-preview" id="prevFront">
+                  <span class="slot-plus">+</span>
+                  <span class="slot-label">Ön / Ana Foto</span>
+                </div>
+                <button type="button" class="slot-clear hidden" data-clear="front">×</button>
+              </label>
+              <label class="angle-slot mv-only hidden" data-angle="left">
+                <input type="file" accept="image/*" hidden id="fileLeft" />
+                <div class="slot-preview" id="prevLeft">
+                  <span class="slot-plus">+</span>
+                  <span class="slot-label">Sol Açı</span>
+                </div>
+                <button type="button" class="slot-clear hidden" data-clear="left">×</button>
+              </label>
+              <label class="angle-slot mv-only hidden" data-angle="back">
+                <input type="file" accept="image/*" hidden id="fileBack" />
+                <div class="slot-preview" id="prevBack">
+                  <span class="slot-plus">+</span>
+                  <span class="slot-label">Arka Açı</span>
+                </div>
+                <button type="button" class="slot-clear hidden" data-clear="back">×</button>
+              </label>
+              <label class="angle-slot mv-only hidden" data-angle="right">
+                <input type="file" accept="image/*" hidden id="fileRight" />
+                <div class="slot-preview" id="prevRight">
+                  <span class="slot-plus">+</span>
+                  <span class="slot-label">Sağ Açı</span>
+                </div>
+                <button type="button" class="slot-clear hidden" data-clear="right">×</button>
+              </label>
+            </div>
+            <div class="attach-actions">
+              <button type="button" class="btn-mv-toggle" id="btnToggleTemplate">
+                🧩 3D Kalıp (.STL/.3MF)
+              </button>
+              <button type="button" class="btn-mv-toggle" id="btnToggleMultiView">
+                📐 Çoklu Açı (4 Fotoğraf)
+              </button>
+            </div>
+            <div class="mv-tip mv-only hidden">💡 Çoklu Açı sadece aynı nesnenin 90° döndürülmüş tutarlı açıları içindir. Farklı fotoğraflar için tek net foto ile Hunyuan3D-2.0 Pro veya TripoSG kullanın.</div>
+          </div>
+
+          <!-- 3D Mold/Template + Custom Design Panel -->
+          <div class="template-panel hidden" id="templatePanel">
+            <div class="template-slots">
+              <label class="tpl-file-card" id="tplFileCard">
+                <input type="file" accept=".stl,.3mf,.obj,.glb,.gltf" hidden id="fileTemplate" />
+                <div class="tpl-file-info">
+                  <span class="tpl-file-title">🧩 Kalıp Dosyası (.STL / .3MF / .OBJ)</span>
+                  <span class="tpl-file-sub" id="tplBoxLabel">Kılıf, plaka veya kalıbı seçin ya da sürükleyin (1:1 mm korunur)</span>
+                </div>
+                <button type="button" class="tpl-clear hidden" id="tplClearBtn" title="Kalıbı Kaldır">×</button>
+              </label>
+
+              <label class="tpl-file-card" id="dmFileCard">
+                <input type="file" accept=".stl,.3mf,.obj,.glb,.gltf" hidden id="fileDesignMesh" />
+                <div class="tpl-file-info">
+                  <span class="tpl-file-title">🗿 Opsiyonel 3D Tasarım Dosyası</span>
+                  <span class="tpl-file-sub" id="dmBoxLabel">Boş bırakırsanız Ön Foto veya Prompt tasarıma dönüşür</span>
+                </div>
+                <button type="button" class="tpl-clear hidden" id="dmClearBtn" title="3D Tasarımı Kaldır">×</button>
+              </label>
+            </div>
+
+            <div class="template-meta-bar hidden" id="tplMetaBar">
+              <span class="tpl-meta-pill" id="tplDimsBadge">📏 —</span>
+              <span class="tpl-meta-pill" id="tplSideBadge">🎯 —</span>
+            </div>
+
+            <div class="template-controls-grid">
+              <select id="templateApplyMode" class="mini-select" title="Uygulama Yöntemi">
+                <option value="inlay">🎨 Yüzeye Sıfır Renkli Gömme (AMS)</option>
+                <option value="emboss">🏔️ 2.5D Kabartma</option>
+                <option value="engrave">⛏️ İçe Oyma</option>
+                <option value="sculpture_3d">🗿 Tam 3D AI Heykel Ekle</option>
+              </select>
+
+              <select id="templateSurfaceSide" class="mini-select" title="Uygulama Yüzeyi">
+                <option value="auto">🎯 Otomatik Yüzey</option>
+                <option value="-Z">Alt / Arka (-Z — Kılıf Sırtı)</option>
+                <option value="+Z">Üst Yüzey (+Z)</option>
+                <option value="+Y">Ön (+Y)</option>
+                <option value="-Y">Arka (-Y)</option>
+                <option value="+X">Sağ (+X)</option>
+                <option value="-X">Sol (+X)</option>
+              </select>
+
+              <select id="templateFitMode" class="mini-select" title="Yerleşim Stratejisi">
+                <option value="smart_center">🛡️ Akıllı Boş Alan (Delik Korumalı)</option>
+                <option value="full_cover">🔲 Tüm Yüzeyi Kapla</option>
+              </select>
+
+              <select id="templateExtractMode" class="mini-select" title="Görsel İşleme Stili">
+                <option value="auto">✨ Oto (Logo/Stencil/Kabartma)</option>
+                <option value="logo_flat">✒️ Düz Logo / Yazı</option>
+                <option value="photo_stencil">🎨 Foto Stencil (AMS)</option>
+                <option value="photo_relief">🏔️ Foto 2.5D Kabartma</option>
+              </select>
+
+              <label class="mini-param" title="Tasarım ölçeği (%)">
+                <span>Ölçek</span>
+                <input type="number" id="templateScalePct" value="68" min="10" max="100" step="2" />
+                <span>%</span>
+              </label>
+
+              <label class="mini-param" title="Gömme / kabartma derinliği (mm)">
+                <span>Derinlik</span>
+                <input type="number" id="templateDepthMm" value="0.8" min="0.3" max="25" step="0.2" />
+                <span>mm</span>
+              </label>
+
+              <label class="mini-param" title="Yatay kaydırma (mm)">
+                <span>X</span>
+                <input type="number" id="templateOffsetX" value="0" min="-120" max="120" step="1" />
+                <span>mm</span>
+              </label>
+
+              <label class="mini-param" title="Dikey kaydırma (mm)">
+                <span>Y</span>
+                <input type="number" id="templateOffsetY" value="0" min="-120" max="120" step="1" />
+                <span>mm</span>
+              </label>
+
+              <label class="mini-param" title="Açı (°)">
+                <span>Açı</span>
+                <input type="number" id="templateRotation" value="0" min="0" max="360" step="15" />
+                <span>°</span>
+              </label>
+
+              <label class="mini-check" title="Koyu/açık alanları ters çevir">
+                <input type="checkbox" id="templateInvert" />
+                <span>Ters Çevir</span>
+              </label>
+
+              <label class="mini-check" title="Bambu Studio AMS çok renkli 2 parçalı .3MF">
+                <input type="checkbox" id="templateMultipart3mf" checked />
+                <span>2 Parçalı .3MF</span>
+              </label>
+            </div>
+          </div>
+
+          <textarea
+            id="promptInput"
+            rows="2"
+            placeholder="Fotoğrafı sürükleyip bırakın / Ctrl+V ile yapıştırın — veya Türkçe fikir yazın (Gemini/OpenAI ile konsept üretmek için alttan seçin)..."
+          ></textarea>
+          <div class="prompt-mode-hint hidden" id="promptModeHint">
+            🧠 Yazdığınız açıklama AI Görsel Analiz motoruna iletilir; nesneyi tanıyıp oyma/kabartma derinliklerini ve 4 renkli AMS planını buna göre hazırlar. Sıfırdan görsel çizdirmek için alttan <strong>Gemini</strong> veya <strong>OpenAI</strong> seçebilirsiniz.
+          </div>
+
+          <div class="composer-toolbar">
+            <div class="toolbar-controls">
+              <select id="conceptProvider" class="mini-select" title="Görsel Kaynağı">
+                <option value="local_upload">📷 Yüklenen Foto (%100 Yerel)</option>
+                <option value="gemini">✨ Gemini ile Görsel Üret</option>
+                <option value="openai">🎨 OpenAI ile Görsel Üret</option>
+              </select>
+
+              <select id="qualityMode" class="mini-select" title="Geometri Kalitesi">
+                <option value="Yüksek Kalite (Önerilen — Hızlı & Detaylı)">⚡ Yüksek Kalite</option>
+                <option value="Ultra Detay (Maksimum Geometri)">💎 Ultra Detay</option>
+              </select>
+
+              <label class="mini-check" title="Bambu Studio 4 renkli AMS çok parçalı .3MF + yüzey detay oyma">
+                <input type="checkbox" id="multicolorAmsCheck" checked />
+                <span>🎨 4 Renk AMS</span>
+              </label>
+
+              <label class="mini-check" title="Fotoğrafı AI ile analiz edip nesneye özel renk ve derinlik planı çıkar">
+                <input type="checkbox" id="aiVisionCheck" checked />
+                <span>🧠 AI Analiz</span>
+              </label>
+
+              <div class="size-params-wrap" id="sizeParamsWrap">
+                <label class="mini-param" id="widthWrap" title="Model genişliği (X mm) — Orantılı kalması için 'Oto' bırakın; Boy ile birlikte girerseniz hedef En×Boy uygulanır">
+                  <span>En</span>
+                  <input type="number" id="widthMmInput" placeholder="Oto" min="15" max="240" step="5" />
+                  <span>mm</span>
+                </label>
+
+                <label class="mini-param" id="heightWrap" title="Model yüksekliği (Z boy mm) — En 'Oto' iken oran %100 korunur">
+                  <span>Boy</span>
+                  <input type="number" id="heightMmInput" value="80" min="15" max="240" step="5" />
+                  <span>mm</span>
+                </label>
+              </div>
+
+              <span class="lock-pill hidden" id="templateLockPill">🔒 1:1 Kalıp Ölçüsü Korunuyor</span>
+            </div>
+
+            <button class="btn-generate" id="btnGenerate">
+              <span>3D Model Üret</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Right Split 3D Artifact Viewport -->
+    <section class="artifact-panel" id="artifactPanel">
+      <div class="artifact-header">
+        <div class="artifact-title-group">
+          <span class="artifact-badge">3D ARTIFACT</span>
+          <span class="artifact-name" id="artifactTitle">Önizleme Bekleniyor</span>
+        </div>
+        <div class="viewer-controls">
+          <button class="v-btn active" data-mat="ams" title="Gerçek Bambu AMS Renkleri">🎨 Renkli AMS</button>
+          <button class="v-btn" data-mat="pla" title="Mat PLA Görünüm">Mat PLA</button>
+          <button class="v-btn" data-mat="clay" title="Kil Heykel Görünüm">Kil</button>
+          <button class="v-btn" data-mat="wire" title="Üçgen Ağı Göster">Tel Kafes</button>
+          <button class="v-btn" id="btnAutoRotate" title="Otomatik Döndür">↻</button>
+          <button class="v-btn" id="btnResetCam" title="Kamerayı Sıfırla">⌖</button>
+        </div>
+      </div>
+
+      <div class="viewport-box" id="viewportBox">
+        <canvas id="threeCanvas"></canvas>
+        <div class="viewport-empty" id="viewportEmpty">
+          <div class="cube-wire"></div>
+          <p>Üretilen 3D model burada<br/>Bambu 256×256 mm tablası üzerinde görünür</p>
+        </div>
+      </div>
+
+      <div class="telemetry-bar" id="telemetryBar">
+        <div class="t-pill"><span class="t-k">Boyut</span><span class="t-v" id="telDims">—</span></div>
+        <div class="t-pill"><span class="t-k">Üçgen</span><span class="t-v" id="telFaces">—</span></div>
+        <div class="t-pill"><span class="t-k">Topoloji</span><span class="t-v" id="telWatertight">—</span></div>
+        <div class="t-pill"><span class="t-k">PLA</span><span class="t-v" id="telPla">—</span></div>
+      </div>
+
+      <div class="export-bar">
+        <a class="btn-export btn-export-primary disabled" id="dl3mf" download>
+          ⬇️ .3MF İndir (Bambu Studio)
+        </a>
+        <a class="btn-export disabled" id="dlStl" download>⬇️ .STL</a>
+        <a class="btn-export disabled" id="dlObj" download>⬇️ .OBJ</a>
+        <button class="btn-export" id="btnOpenFolder" title="Kayıt Klasörünü Aç">📂 Klasör</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Settings & Local Models Modal -->
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>⚙️ Yerel AI Modelleri &amp; API Ayarları</h2>
+        <button class="icon-btn" id="btnCloseSettings">✕</button>
+      </div>
+      <div class="modal-body">
+        <h3>Yerel 3D AI Modelleri (%100 Ücretsiz — Bilgisayarınızda Çalışır)</h3>
+        <div class="models-grid" id="modelsGrid"></div>
+
+        <hr class="modal-sep" />
+        <h3>Opsiyonel Bulut Görsel API Anahtarları (Metinden Görsel Üretimi)</h3>
+        <div class="form-row">
+          <label>OPENAI_API_KEY (GPT-Image-2.5)</label>
+          <input type="password" id="inpOpenAI" placeholder="Mevcut anahtarı korumak için boş bırakın veya sk-... girin" />
+        </div>
+        <div class="form-row">
+          <label>GEMINI_API_KEY (Nano Banana 2.1 / 3 Pro)</label>
+          <input type="password" id="inpGemini" placeholder="Mevcut anahtarı korumak için boş bırakın veya AIza... girin" />
+        </div>
+        <div class="modal-actions">
+          <button class="btn-generate" id="btnSaveSettings">💾 Kaydet ve Bağlantıyı Test Et</button>
+        </div>
+        <div class="settings-msg" id="settingsMsg"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

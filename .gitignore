@@ -1,0 +1,29 @@
+.env
+.env.*
+!.env.example
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.pyc
+.DS_Store
+Thumbs.db
+dist/
+build_staging/
+studio_runtime.log
+models/
+
+# Runtime user uploads, cutouts, templates & generated meshes
+input_images/*
+!input_images/.gitkeep
+output_models/*
+!output_models/.gitkeep
+
+# Track only lightweight pure-Python inference modules & licenses in engines/
+engines/Hunyuan3D-2/*
+!engines/Hunyuan3D-2/LICENSE
+!engines/Hunyuan3D-2/hy3dgen/
+engines/Hunyuan3D-2/hy3dgen/texgen/
+engines/TripoSG/*
+!engines/TripoSG/LICENSE
+!engines/TripoSG/triposg/
